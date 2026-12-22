@@ -17,10 +17,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.llm_usage import UserLlmSetting
 from app.models.minutes import UserMinutesSetting
-from app.services.llm.client import OpenAiLlm
-from app.services.llm.manager import decrypt_key, encrypt_key, resolve_llm_config
+from app.services.llm.manager import decrypt_key, encrypt_key
+from app.services.llm.user_client import build_user_llm
 
 log = logging.getLogger("app.minutes_mcp")
 
@@ -540,43 +539,6 @@ def mcp_call_tool(
     }
 
 
-def _build_user_llm(db: Session, user_id: int) -> OpenAiLlm:
-    s = db.scalars(select(UserLlmSetting).where(UserLlmSetting.user_id == user_id)).first()
-    if s is None:
-        cfg = resolve_llm_config("deepseek", "deepseek-v4-flash", "", True)
-        used_platform = True
-    else:
-        use_default = (
-            bool(s.is_default)
-            if s.provider == "custom"
-            else bool(s.is_default or not s.api_key_encrypted)
-        )
-        cfg = resolve_llm_config(
-            s.provider,
-            s.model,
-            s.api_key_encrypted or "",
-            use_default,
-            custom_base_url=s.custom_base_url or "",
-            custom_model=s.custom_model or "",
-        )
-        used_platform = use_default
-
-    if not cfg.get("api_key") and cfg.get("provider") != "custom":
-        raise HTTPException(
-            status_code=400,
-            detail="请先在「模型设置」中填写你的大模型 API Key，再启动 AI 实战面试复盘",
-        )
-    return OpenAiLlm(
-        provider=cfg["provider"],
-        model=cfg["model"],
-        base_url=cfg["base_url"],
-        api_key=cfg["api_key"],
-        input_price_per_m=cfg["input_price_per_m"],
-        output_price_per_m=cfg["output_price_per_m"],
-        used_platform_key=used_platform,
-    )
-
-
 _ANALYSIS_SYSTEM_PROMPT = """你是 OfferBuddy 资深技术面试教练与实战复盘专家。
 用户提供了一段真实技术面试的录音转写文本（或来自钉钉闪记 / QwenNote 的会议纪要与转写稿）。
 请你站在大厂资深面试官 + 职业辅导教练的双重视角，对这场实战面试做深度、务实、可直接落地的结构化复盘分析。
@@ -633,7 +595,7 @@ def analyze_interview_transcript(
     if len(text) < 20:
         raise HTTPException(status_code=400, detail="转写文本内容过短（至少需要 20 个字），请先转写音频或补充对话内容")
 
-    llm = _build_user_llm(db, user_id)
+    llm = build_user_llm(db, user_id)
     meta_lines = []
     if title:
         meta_lines.append(f"面试标题：{title}")

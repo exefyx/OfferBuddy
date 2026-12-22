@@ -3,7 +3,7 @@ from pathlib import Path
 import pymupdf
 
 from app.prompts.resume import PROFILE_SYSTEM
-from app.services.llm.client import OpenAiLlm
+from app.services.llm.client import LlmPort
 
 
 def extract_text(pdf_path: Path) -> str:
@@ -14,8 +14,5 @@ def extract_text(pdf_path: Path) -> str:
         doc.close()
 
 
-def build_profile(raw_text: str) -> dict:
-    # Importing API routes must not require an LLM key. Initialize only when
-    # profile extraction is requested; the underlying client is still cached.
-    llm = OpenAiLlm()
+def build_profile(raw_text: str, llm: LlmPort) -> dict:
     return llm.chat_json(PROFILE_SYSTEM, f"以下是候选人简历原文，请提取画像：\n\n{raw_text[:12000]}")

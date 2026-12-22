@@ -27,6 +27,7 @@ from app.schemas.resume import (
     ReviewItemUpdate,
 )
 from app.services.billing import assert_platform_allowed
+from app.services.llm.user_client import build_user_llm
 from app.services.resume_review import (
     add_review_bullet,
     add_review_item,
@@ -172,12 +173,14 @@ def parse_resume(
 ) -> ParseResult:
     resume = _get_owned_resume(db, resume_id, current_user.id)
     assert_platform_allowed(db, current_user)
+    llm = build_user_llm(db, current_user.id)
     try:
-        profile = build_profile(resume.raw_text)
-    except Exception:
+        profile = build_profile(resume.raw_text, llm)
+    except Exception as exc:
+        logging.getLogger(__name__).warning("resume profile failed resume_id=%s error=%s", resume_id, type(exc).__name__)
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail="AI 画像生成失败，请稍后重试"
-        )
+            status_code=status.HTTP_502_BAD_GATEWAY, detail="画像生成失败，请检查所选模型的连接和 JSON 输出后重试"
+        ) from exc
     resume.profile_json = json.dumps(profile, ensure_ascii=False)
     db.commit()
     db.refresh(resume)
