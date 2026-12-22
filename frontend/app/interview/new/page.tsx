@@ -26,7 +26,7 @@ import {
   btnCls,
 } from "@/components/ui";
 import { ApiError, api, userStorageKey } from "@/lib/api";
-import { withBase } from "@/lib/demo";
+import { DEMO_MODE, withBase } from "@/lib/demo";
 import s from "./new.module.css";
 
 type Resume = { id: number; filename: string; is_sample?: boolean };
@@ -544,6 +544,7 @@ function NewInterviewForm() {
             <p className="mt-1 text-xs leading-5 text-slate-500 md:text-sm">
               依次确认简历、岗位定向与面试形式，AI 面试官将为你定制专属题单与深挖追问。
             </p>
+            {!DEMO_MODE && <Link href="/product-practice" className="mt-3 inline-block font-semibold text-blue-700 hover:underline">进入产品经理专场 →</Link>}
           </div>
 
           {platformQuota != null ? (

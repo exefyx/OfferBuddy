@@ -26,6 +26,7 @@ from app.api import (
     meta,
     minutes,
     observability,
+    product_practice,
     resume,
     settings as settings_api,
     voice,
@@ -146,6 +147,7 @@ app.include_router(meta.router)
 app.include_router(minutes.router)
 app.include_router(admin.router)
 app.include_router(observability.router)
+app.include_router(product_practice.router)
 app.include_router(feishu.router)
 
 
